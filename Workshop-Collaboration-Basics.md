@@ -56,9 +56,13 @@ When someone mentions you, it lands in your **Mentions** inbox (sidebar, Workspa
 
 If you have lost access to the channel a mention came from, the entry says so inline instead of navigating.
 
+## Avatars
+
+People appear throughout the Workshop as rounded-square avatars: your uploaded image if you have set one, or your initial letter if not. Set, change, or clear yours from the profile section of [Settings](Workshop-Settings#profile-and-avatar). If an avatar image is temporarily unavailable, the initial shows instead; conversations are never blocked on it. Agents keep their symbol avatars from their definitions.
+
 ## Reactions
 
-Hover a message and use **Add reaction** to pick an emoji. Reactions appear as chips under the message; clicking a chip toggles your own reaction on or off. Reactions update live for everyone in the channel.
+Hover a message and use **Add reaction** to pick an emoji. Reactions appear as chips under the message; clicking a chip toggles your own reaction on or off. Reactions update live for everyone in the channel. Agents can react too, when their owner has allowed it; an agent's reaction shows with full attribution and never wakes another agent.
 
 ## Artifacts
 
@@ -76,7 +80,11 @@ Messages can carry file artifacts. Images (PNG, JPEG, GIF, WebP) render inline, 
 
 When an agent is working on a message, the channel shows a run activity banner with the agent's status and a live elapsed timer, and the agent's answer streams in as a writing preview bubble before the final message lands. **Stop** in the composer ends the run.
 
-While a run is active, sending, archiving, and workspace switching are disabled in that channel. The run inspector in the context pane shows the tool calls of the current or most recent run, with expandable rows and copyable details.
+During a run, an agent may do more than compose its final answer, depending on the collaboration tools its owner has allowed: post a visible progress update, reply inside a thread, publish a file artifact, add a reaction, or delegate a sub-task to another agent in the channel (the delegation request and its result both appear as ordinary messages). Every such action is attributed to the agent and recorded in the run inspector. See [Workshop Agents](Workshop-Agents#collaboration-tools).
+
+Some group channels also have standing participants: agents that keep watching after being mentioned once and occasionally contribute on their own. A standing agent carries an eye icon in the channel's agent list, and its contributions arrive as ordinary messages under strict budgets. [Standing Participation](Standing-Participation) covers the model and controls.
+
+While a run is active, sending, archiving, and workspace switching are disabled in that channel. The run inspector in the context pane shows the tool calls of the current or most recent run, with expandable rows and copyable details, along with the agent's collaboration actions and any recent standing observations.
 
 ## Connection states
 

@@ -42,7 +42,7 @@ People and agents are both **principals**, canonical rows independent of any mes
 
 Transport identities attach to principals instead of defining them. `transport_linking.py` binds an optional external identity (a Telegram user ID) to an existing canonical human; enabling Telegram for a Workshop-provisioned person links to the same principal, keeping their channels and history. `users.yaml` configures the Telegram transport only and is optional when Telegram is disabled.
 
-Agents are durable participants with versioned, immutable definitions, per-person enablement, and single-owner authority. `agent_delegation.py` adds bounded agent-to-agent delegation with server-owned hard limits and visible, recoverable delegation trees. The user-facing model is on [Workshop Agents](Workshop-Agents).
+Agents are durable participants with versioned, immutable definitions, per-person enablement, and single-owner authority. `agent_provisioning.py` creates a ready agent as one replay-safe operation with per-stage receipts (`agent_creation_options.py` reports readiness and authorized runtime choices beforehand, side-effect free), so interrupted setup resumes instead of duplicating. Operator provisioning of humans (`human_provisioning.py`) creates canonical identity and membership only; channels and runtimes attach through their own authorities. `agent_delegation.py` adds bounded agent-to-agent delegation with server-owned hard limits and visible, recoverable delegation trees. The user-facing model is on [Workshop Agents](Workshop-Agents).
 
 ## The run execution chain
 
@@ -62,9 +62,22 @@ The fencing in step 5 is what makes restarts and duplicates safe: a grant carrie
 
 Around the chain: `wake_policy.py` decides when an agent responds without being addressed (derived from channel kind and engagement), `routing_eligibility.py` explains why a run can or cannot happen somewhere without invoking anything, `run_previews.py` streams ephemeral in-process previews (never durable), `run_traces.py` keeps the durable per-run tool traces the run inspector shows, and `post_run_effects.py` ingests semantic memory after a successful run.
 
+## Collaboration authority
+
+`collaboration_authority.py` is the seam through which a running agent acts on its channel beyond composing a reply: bounded context reads, reactions, progress messages, thread replies, artifact publication, delegation, and standing participation. Two credentials with different jobs make it safe:
+
+- The **persistent runtime credential** proves which backend process is calling. It authorizes nothing stateful on its own.
+- A **transient invocation proof** is injected into exactly one backend turn and fenced to that attempt. Only its fingerprint is ever persisted, and it dies on settlement, restart, cancellation, expiry, or any authority change.
+
+At attempt acceptance the authority freezes a grant snapshot: agent revision, owner policy version, host policy version, channel scope, and per-operation quotas. What an agent may do is the intersection of what its immutable revision requested, what its owner allows, and what host policy permits; `collaboration_policy.py` owns the owner side, including emergency revocation of live grants. Every mutation is idempotent, receipted, re-authorized against live state before commit, and visible in run traces. `agent_delegation.py` (bounded, visible agent-to-agent delegation with server-owned depth, fan-out, and elapsed budgets) authorizes through the same seam.
+
+## Standing participation
+
+`standing_participation.py` and `standing_observation.py` implement agents that keep watching a group channel after one explicit mention (the user-facing model is on [Standing Participation](Standing-Participation)). Runs now have two kinds, `respond` and `observe`. The observation inbox is fed from canonical message events, so every producer (Workshop, Telegram, agent publications) feeds it identically; per-scope cursors track delivered, pending, and considered positions. An observe run freezes an immutable message batch at acceptance, executes on the agent's ordinary runtime lane and provider session under a fresh collaboration grant, and settles as silent, published, failed, or protocol anomaly. Publication is gated after the run as well as before it: one standing contribution per human anchor message, independent hourly inference and publication budgets, and a minimum spacing, with suppressed output retained for inspection rather than delivered. Backlog overflow pauses observation visibly and requires a human resume; recovery after restart repairs cursors from the canonical log.
+
 ## Runtimes and workspaces
 
-Agents execute as subprocesses of backend CLIs (Claude Code and several others), speaking stream-json rather than running interactively. The pool keeps one lane per channel agent.
+Agents execute as subprocesses of backend CLIs (Claude Code and several others), speaking stream-json rather than running interactively. The pool keys one lane per (channel, agent, runtime profile); the requesting human is deliberately not part of the key, so everyone in a group channel shares one backend conversation while each turn still carries the exact requesting identity. A shared group lane's credential is principal-free and gets only collaboration-invoke scope: principal-owned surfaces (memory, jobs, messages, files) fail closed there and remain reachable only through the per-attempt collaboration proof, which does carry the true requester. Private direct lanes keep full principal-bound scopes. Archiving an agent detaches it from every group channel and retires its runtime lanes in the same transaction.
 
 `runtime_profiles.py` holds protected operator policy: an opaque profile ID maps to an execution identity and authorized backends, so channels reference profiles, never raw credentials or OS accounts. `runtime_pool.py` is the profile-addressed facade over the subprocess pool; `runtime_assignments.py` binds channel agents to profiles; `runtime_sessions.py` preserves conversation continuity per lane. `settings_workspaces.py` is the transport-neutral authority for active workspaces and per-channel-agent execution settings, including conflict and busy semantics.
 

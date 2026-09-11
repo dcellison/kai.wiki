@@ -18,8 +18,8 @@ A fresh workshop-only install provisions its first admin automatically: the wiza
 
 Workshop humans are canonical records in the database, not entries in `users.yaml` (that file is Telegram-only now). The full lifecycle runs through the CLI:
 
-1. **Provision.** `provision-human` creates the person and their direct channel, with a role (`admin` or `member`) and optionally a handle. A freshly provisioned human has no transport access and no runtime.
-2. **Assign a runtime.** `assign-runtime` binds a protected runtime profile to the human's direct-channel agent. Without this step they can enroll but their agent cannot run.
+1. **Provision.** `provision-human` creates the person's canonical identity and Workshop membership, with a role (`admin` or `member`) and optionally a handle, and nothing else: no transport access, no channel, no agent, no runtime. Direct channels appear later, through agent enablement in the Workshop.
+2. **Assign a runtime.** `assign-runtime` binds a protected runtime profile to a human's direct-channel agent. Without an authorized runtime a person can enroll and converse with people, but agent runs (and guided agent creation, which offers only authorized runtime choices) stay blocked.
 3. **Issue an enrollment token.** `issue-enrollment` takes `--principal-id` or `--telegram-user-id` (exactly one) and prints a short-lived token. Defaults: 10 minutes to redeem, 1 hour maximum. The server stores only a hash.
 4. **The person enrolls.** They open the Workshop URL, name their device, and redeem the token for a session credential: 30 days by default, 90 maximum, also stored hashed.
 5. **Revoke when needed.** `revoke-device --device-id` ends a device and all of its sessions; `revoke-enrollment --grant-id` cancels an unredeemed token.
@@ -68,7 +68,9 @@ Every command runs as `python -m kai workshop <command>`, and must run as the OS
 
 ## Diagnostics
 
-`make install-status` prints the Workshop status functions alongside the rest of the install report: bootstrap state, agent authority, handles, notifications, unread and lifecycle state, delivery authority, runtime sessions, memory authority, canonical message integrity, transcript authority, and legacy residue checks. The report is deliberate about privacy: it prints counts and health, never message text, so it is safe to paste into an issue.
+`make install-status` prints the Workshop status functions alongside the rest of the install report: bootstrap state, agent authority, handles, notifications, unread and lifecycle state, delivery authority, runtime sessions, memory authority, canonical message integrity, transcript authority, and legacy residue checks. Newer sections cover collaboration authority (grants, decisions, receipts, quota use), standing participation (subscriptions, cursors, overflow, run outcomes, protocol anomalies), agent provisioning (ready, in-progress, and needs-attention counts), and human provisioning. The collaboration and standing sections fail closed on replay or integrity drift, which makes the report worth checking after every upgrade. The report is deliberate about privacy: it prints counts and health, never message text, so it is safe to paste into an issue.
+
+Standing participation can be disabled host-wide through installation policy; that is the emergency stop for the feature. Each channel additionally starts with it off until the channel owner opts in. See [Standing Participation](Standing-Participation).
 
 ## The client bundle
 

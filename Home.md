@@ -16,9 +16,10 @@ New here? Start with the **[README](https://github.com/dcellison/kai)** for inst
 The browser client, and the native way to use Kai.
 
 - **[Workshop Collaboration Basics](Workshop-Collaboration-Basics)** - Enrolling a browser, channels and direct messages, threads, mentions, reactions, artifacts, and agent runs.
-- **[Workshop Agents](Workshop-Agents)** - Creating agents, definition revisions, enabling an agent to run, and how agents behave in channels.
+- **[Workshop Agents](Workshop-Agents)** - Creating agents, definition revisions, collaboration tools, delegation, and how agents behave in channels.
+- **[Standing Participation](Standing-Participation)** - Agents that keep watching an opted-in channel and choose for themselves when to contribute, under strict budgets.
 - **[Workshop Memory Explorer](Workshop-Memory-Explorer)** - Browsing, searching, and curating what Kai remembers about you.
-- **[Workshop Settings](Workshop-Settings)** - Personal preferences, GitHub automation, notification delivery, themes, and voice.
+- **[Workshop Settings](Workshop-Settings)** - Profile and avatar, personal preferences, GitHub automation, notification delivery, themes, and voice.
 - **[Workshop Operator Guide](Workshop-Operator-Guide)** - Client modes, the access lifecycle, network exposure, the workshop CLI, and diagnostics.
 
 ## Setup guides

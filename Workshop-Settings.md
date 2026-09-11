@@ -2,6 +2,13 @@ Settings is where you shape how Kai works with you personally: standing guidance
 
 Everything on this page is yours alone. Your preferences, subscriptions, and delivery choices affect how Kai behaves for you, not for anyone else in the workshop.
 
+## Profile and avatar
+
+Your Workshop identity: the display name others see, and your avatar.
+
+- **Display name.** Edit and save it here; the change reaches everyone's view of you. Your @handle is fixed at provisioning and shown alongside.
+- **Avatar.** **Add avatar** (or **Change avatar**) uploads an image; **Clear avatar** returns you to your initial letter. Accepted formats are PNG, JPEG, GIF, and WebP, up to 256 KB; Kai normalizes the image server side and everyone then sees it as your rounded-square avatar throughout the Workshop. If your avatar changes in another tab or device, the editor reloads the latest image rather than overwriting it.
+
 ## Personal preferences
 
 A Markdown text area for principal-wide guidance: standing instructions that reach every agent you talk to, in every channel. Write things you would otherwise repeat: how you like answers formatted, what timezone you plan in, conventions your projects follow.
