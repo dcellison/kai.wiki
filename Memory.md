@@ -77,7 +77,7 @@ Memories stored before canonical lifecycle authority existed have no such record
 - the operator hasn't rejected it during reconciliation review;
 - it doesn't carry an explicit validity end that has already passed.
 
-Admitted legacy rows appear in the context block labeled `legacy_unreconciled` with `current_truth: false`, so agents can tell them apart from reconciled facts. Lookups of a single memory by id stay strict, because they come before edits: an extraction update aimed at a legacy row is recorded as `legacy_target_unreconciled` and leaves the row for reconciliation to handle.
+Admitted legacy rows appear in the context block labeled `legacy_unreconciled` with `current_truth: false`, so agents can tell them apart from reconciled facts. Legacy rows are read-only until reconciliation adopts them. In the Workshop Memory Explorer you can open one and see its content and missing provenance, but Edit, Move, and Forget are disabled, and the server refuses those changes as waiting for legacy reconciliation (bulk moves and forgets count such rows separately in their summary). An extraction update aimed at a legacy row is likewise recorded as `legacy_target_unreconciled` and leaves the row for reconciliation to handle.
 
 Legacy admission turns off for that person, permanently, as soon as their reconciliation is applied through the Workshop. From then on only canonical memory is admitted. Reconciliation applied only through the file-based `python -m kai memory reconciliation apply` command records no reconciliation state in the database, so admission stays on for that person.
 
