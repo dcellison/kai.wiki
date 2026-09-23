@@ -65,6 +65,24 @@ Every user message in a private context triggers a semantic search. The pipeline
 
 Top hits get formatted with a short provenance tag (`fact`, `episode`, `legacy`) and date, then injected as a labeled context block at the top of the user's message. The block is explicitly marked as context, not instructions.
 
+### Current truth and legacy memory
+
+On protected installs, retrieval also passes through a current-truth gate. A fact is admitted only when it has a canonical lifecycle record: an active, successfully projected revision. Superseded, retracted, expired, and conflicted revisions never reach recall. Canonical facts appear in the context block with `current_truth: true`, and episodes always carry `current_truth: false`, because they record what happened rather than what is true now.
+
+Memories stored before canonical lifecycle authority existed have no such record until legacy reconciliation adopts them. So that recall keeps working in the meantime, semantic search and full listings (recall, the agent's memory search, the Workshop Memory Explorer, and extraction's duplicate checks) temporarily admit these legacy rows too. A legacy row is admitted only when all of these hold:
+
+- the person has no applied reconciliation for that runtime profile;
+- its source is one of the user-visible sources (`extracted`, `episode`, `migration`, `explicit`);
+- no canonical fact or episode already cites it as evidence, so a reconciled memory never appears twice;
+- the operator hasn't rejected it during reconciliation review;
+- it doesn't carry an explicit validity end that has already passed.
+
+Admitted legacy rows appear in the context block labeled `legacy_unreconciled` with `current_truth: false`, so agents can tell them apart from reconciled facts. Lookups of a single memory by id stay strict, because they come before edits: an extraction update aimed at a legacy row is recorded as `legacy_target_unreconciled` and leaves the row for reconciliation to handle.
+
+Legacy admission turns off for that person, permanently, as soon as their reconciliation is applied through the Workshop. From then on only canonical memory is admitted. Reconciliation applied only through the file-based `python -m kai memory reconciliation apply` command records no reconciliation state in the database, so admission stays on for that person.
+
+`make install-status` reports how many people have legacy admission on or off, in the `Workshop memory current truth` line. The Kai log records admitted and excluded counts (never content) on a `Memory current truth` line, at most once a minute per person.
+
 ### Memory projects
 
 `memory-projects.yaml` (deployed from `templates/memory-projects.yaml`; `/etc/kai/` on protected installs) maps directories to memory authority boundaries: which project a workspace's memories belong to, and therefore where they can surface again. It answers a different question than `workspaces.yaml` (how should the backend run here). `/workspace new` auto-registers the created directory as a memory project, and `/project register` manages entries at runtime. Global-scoped memories surface everywhere; project-scoped memories follow their project.
