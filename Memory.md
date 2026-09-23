@@ -83,6 +83,22 @@ Legacy admission turns off for that person, permanently, as soon as their reconc
 
 `make install-status` reports how many people have legacy admission on or off, in the `Workshop memory current truth` line. The Kai log records admitted and excluded counts (never content) on a `Memory current truth` line, at most once a minute per person.
 
+### Fact review
+
+Some canonical facts need a decision from their owner. The Memory Explorer can't list them, because they have no usable search row, so Fact review collects them in one place. Open it from the Memory page header with the two-cards button next to legacy review. The button shows a badge when something is waiting on you: open conflicts plus facts that failed to sync to search.
+
+Fact review has three tabs.
+
+**Conflicts.** When extraction proposes an update to a stored fact with confidence below 0.9, Kai doesn't overwrite the fact. It opens a conflict, and neither version is recalled until you settle it. The tab shows the competing versions side by side, oldest first, each with when it was stored, its source (the extraction model, or Operator), its confidence, its reason, and its admission. Choose **Keep this version** on the one that's right, and add a note if you like (up to 500 characters). The kept version becomes the current fact and goes back into recall, and the other one stays in history as superseded. If neither wording is quite right, keep the closer one, then use **Open in memory** to edit it. If the version you keep has quarantined provenance, the confirmation warns that it will stay out of recall until its admission is reviewed. If the conflict changed after you opened it, the view says so and reloads.
+
+**Forgotten.** Facts you forgot, and facts that expired, including ones retired during legacy reconciliation, are listed with when and why they left current truth. **Restore** brings one back as current from now, with no end date, and keeps its tags, source, and confidence.
+
+**Search sync.** Each fact and episode is saved first and then copied into the search index. If that copy fails three times in a row, the item is saved but Kai can't recall it, and later changes to the same fact wait behind the failure. The tab lists each such item with the step that failed, the number of attempts, and the error, and offers **Retry** for one item or **Retry all**. Retrying is always safe: it only reruns what failed, and it keeps the saved fact or episode unchanged. **Check search index** compares your search index with your saved memory and reports leftover, unknown, and duplicate rows. Kai never recalls those rows; they only take up space. The check reads your whole index, so it runs only when you ask. The service also retries failed syncs once each time it starts. An operator can list and retry failures for everyone with `python -m kai memory projections status` and `python -m kai memory projections retry` (add `--principal` to limit it to one person). Both need the service stopped, because the vector store allows one process at a time.
+
+Fact review is Workshop only; the Telegram `/memory` command has no conflict or restore flow. A Workshop tab left open during an install keeps running the old screens until you reload it.
+
+In `make install-status`, the `Workshop memory current truth` line reports `unresolved conflicts=N` (with the age of the oldest) and `projection failed=N (facts=N, episodes=N), blocked=N`. Failed and blocked syncs count as gaps and make the line INCOMPLETE. Open conflicts don't, since they're a normal state that only the owner can settle.
+
 ### Memory projects
 
 `memory-projects.yaml` (deployed from `templates/memory-projects.yaml`; `/etc/kai/` on protected installs) maps directories to memory authority boundaries: which project a workspace's memories belong to, and therefore where they can surface again. It answers a different question than `workspaces.yaml` (how should the backend run here). `/workspace new` auto-registers the created directory as a memory project, and `/project register` manages entries at runtime. Global-scoped memories surface everywhere; project-scoped memories follow their project.
@@ -149,7 +165,7 @@ For full details and examples, see [Slash Commands](Slash-Commands#memory-comman
 
 - **Per-user.** Every read and write filters on `user_id = str(chat_id)`. Operators cannot see each other's memories.
 - **Local.** Qdrant runs embedded in the bot process. The only network calls in the memory path are the extractor's LLM call (to whichever provider the user's backend is configured for) and the HuggingFace embedding model download (one-shot on first install).
-- **Person-controlled.** Each person browses, searches, and curates their own facts via `/memory` or the Workshop Memory Explorer. Administrative CLI subcommands exist for operator-level maintenance (`python -m kai memory purge`, plus `purge-sandbox`, `reclassify-scope`, `scope-review`, and `backfill-provenance`), each with its own confirmation requirements.
+- **Person-controlled.** Each person browses, searches, and curates their own facts via `/memory` or the Workshop Memory Explorer. Administrative CLI subcommands exist for operator-level maintenance (`python -m kai memory purge`, plus `purge-sandbox`, `reclassify-scope`, `scope-review`, `backfill-provenance`, and `projections`), each with its own confirmation requirements.
 
 ## What hasn't shipped
 
