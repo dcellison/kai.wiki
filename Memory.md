@@ -48,6 +48,7 @@ On canonical installs, every row is keyed to the person's principal id and stamp
 |---|---|---|
 | `extracted` | Structured fact extracted from a recent conversation | A one-shot extractor runs after each exchange through the user's configured backend (claude, codex, opencode, or goose) and writes facts (with confidence, tags, prompt version, optional confirmation quote) |
 | `episode` | Per-conversation episode summary | A two-stage extractor classifies whether the conversation was episode-worthy, then writes a Sophia-style record (goal, context, approach, outcome, outcome quality, lessons) |
+| `explicit` | A fact someone chose to save | A person creates it in the Workshop Memory Explorer, or an agent saves it through the internal memory API when asked to remember something |
 | `migration` | Operator-curated content imported from `MEMORY.md` | One-shot via the migration script |
 | `""` (legacy) | Rows from earlier code paths that predate the source-tagging system | Hidden from the `/memory` UI; left in place rather than purged |
 
@@ -79,6 +80,8 @@ Memories stored before canonical lifecycle authority existed have no such record
 
 Admitted legacy rows appear in the context block labeled `legacy_unreconciled` with `current_truth: false`, so agents can tell them apart from reconciled facts. Legacy rows are read-only until reconciliation adopts them. In the Workshop Memory Explorer you can open one and see its content and missing provenance, but Edit, Move, and Forget are disabled, and the server refuses those changes as waiting for legacy reconciliation (bulk moves and forgets count such rows separately in their summary). An extraction update aimed at a legacy row is likewise recorded as `legacy_target_unreconciled` and leaves the row for reconciliation to handle.
 
+On protected installs every new fact gets a canonical record from the start. That includes facts an agent saves when you ask it to remember something: the save is recorded like any other fact, so it's recalled right away and has history. If the copy into the search index fails, the agent is told the save isn't available yet rather than that it succeeded, and the service retries it. Asking an agent to forget all your memories retracts every current fact instead of deleting it, so each one can be restored from Fact review's Forgotten tab. Legacy rows are deleted, and open conflicts and episodes are kept.
+
 Legacy admission turns off for that person, permanently, as soon as their reconciliation is applied through the Workshop. From then on only canonical memory is admitted. Reconciliation applied only through the file-based `python -m kai memory reconciliation apply` command records no reconciliation state in the database, so admission stays on for that person.
 
 `make install-status` reports how many people have legacy admission on or off, in the `Workshop memory current truth` line. The Kai log records admitted and excluded counts (never content) on a `Memory current truth` line, at most once a minute per person.
@@ -93,11 +96,35 @@ Fact review has three tabs.
 
 **Forgotten.** Facts you forgot, and facts that expired, including ones retired during legacy reconciliation, are listed with when and why they left current truth. **Restore** brings one back as current from now, with no end date, and keeps its tags, source, and confidence.
 
-**Search sync.** Each fact and episode is saved first and then copied into the search index. If that copy fails three times in a row, the item is saved but Kai can't recall it, and later changes to the same fact wait behind the failure. The tab lists each such item with the step that failed, the number of attempts, and the error, and offers **Retry** for one item or **Retry all**. Retrying is always safe: it only reruns what failed, and it keeps the saved fact or episode unchanged. **Check search index** compares your search index with your saved memory and reports leftover, unknown, and duplicate rows. Kai never recalls those rows; they only take up space. The check reads your whole index, so it runs only when you ask. The service also retries failed syncs once each time it starts. An operator can list and retry failures for everyone with `python -m kai memory projections status` and `python -m kai memory projections retry` (add `--principal` to limit it to one person). Both need the service stopped, because the vector store allows one process at a time.
+**Search sync.** Each fact and episode is saved first and then copied into the search index. If that copy fails three times in a row, the item is saved but Kai can't recall it, and later changes to the same fact wait behind the failure. The tab lists each such item with the step that failed, the number of attempts, and the error, and offers **Retry** for one item or **Retry all**. Retrying is always safe: it only reruns what failed, and it keeps the saved fact or episode unchanged. **Check search index** compares your search index with your saved memory. It lists current facts that have no search row first, because Kai can't recall those. It then reports leftover, unknown, and duplicate rows, which Kai never recalls and which only take up space. The check reads your whole index, so it runs only when you ask. The service also retries failed syncs once each time it starts. An operator can list and retry failures for everyone with `python -m kai memory projections status` and `python -m kai memory projections retry` (add `--principal` to limit it to one person). Both need the service stopped, because the vector store allows one process at a time.
 
 Fact review is Workshop only; the Telegram `/memory` command has no conflict or restore flow. A Workshop tab left open during an install keeps running the old screens until you reload it.
 
-In `make install-status`, the `Workshop memory current truth` line reports `unresolved conflicts=N` (with the age of the oldest) and `projection failed=N (facts=N, episodes=N), blocked=N`. Failed and blocked syncs count as gaps and make the line INCOMPLETE. Open conflicts don't, since they're a normal state that only the owner can settle.
+In `make install-status`, the `Workshop memory current truth` line reports:
+
+- `states=(...)`: how many fact revisions are active, superseded, retracted, expired, and conflicted;
+- `unresolved conflicts=N`, with the age of the oldest;
+- `projection failed=N (facts=N, episodes=N), blocked=N`;
+- `vector drift=N (missing=N, checked ... ago)`: rows in the search index that disagree with saved memory, counting current facts with no row as `missing`;
+- `legacy review pending=N owner(s) (N rows)`: people who haven't reconciled their legacy memory yet.
+
+Failed and blocked syncs, vector drift, and legacy rows left unclassified after someone's reconciliation count as gaps and make the line INCOMPLETE. Open conflicts and legacy review pending don't, since only the owner can settle those. Install status runs as root and never opens the vector store, so the service checks the search index for every person when it starts and after each retry, and install status reports that stored result with its age. Until the service has started once on a new install, the line shows `vector drift=not checked`. The `Workshop episode history` line counts follow-ups by relationship.
+
+### Qualifying an install
+
+To confirm that memory is consistent on an installed Kai, run this while the service is up:
+
+```
+python -m kai.workshop.memory_qualification --db <DATA_DIR>/kai.db --snapshot <file>
+```
+
+It only reads the database, and it passes when three things hold:
+
+1. Every memory line in install status (current truth, reconciliation, episode history, extraction receipts) is `active`, which means no integrity, replay, projection, or drift gaps.
+2. Everyone has a stored search index check that is newer than the latest change to the index. If not, restart the service or run **Check search index**, then run the command again.
+3. No backend or model setting has changed. The first run records every setting in the snapshot file, and each later run compares against it, so running it before and after a period of normal use shows that memory didn't change anyone's conversation defaults.
+
+It prints one PASS or FAIL line per check and never prints memory content. It exits 0 when everything passes and 1 otherwise.
 
 ### Memory projects
 
